@@ -20,7 +20,7 @@ Drop songs into folders, and the app discovers the albums, covers and playlists 
 
 [**▶ Your first 60 seconds**](#-your-first-60-seconds) · [**The library**](#-the-library) · [**Features**](#-features) · [**How it works**](#-how-it-works) · [**Quickstart**](#-quickstart) · [**Architecture**](#-architecture) · [**Limitations**](#-honest-limitations)
 
-<img src="docs/readme/proof-strip.svg" alt="Verified stats: 10 albums, 28 songs, 0 frameworks, 3 CSS files, 277 lines of JavaScript, 100 percent folder-driven" width="100%"/>
+<img src="docs/readme/proof-strip.svg" alt="Verified stats: 10 albums, 28 songs, 0 frameworks, 3 CSS files, 280 lines of JavaScript, 100 percent folder-driven" width="100%"/>
 
 </div>
 
@@ -94,13 +94,13 @@ flowchart LR
     J --> K[Seek · volume · mute · next · previous]
 ```
 
-The whole trick is delightfully old-school: the local server's directory listing *is* the API. `displayAlbums()` fetches `songs/`, parses the returned HTML for folder links, then reads each album's `info.json`. `getSongs()` does the same inside a folder, keeping only `.mp3` links. Playback, seeking, volume and track navigation are plain DOM + the browser's `Audio` API — 277 lines of JavaScript, zero dependencies.
+The whole trick is delightfully old-school: the local server's directory listing *is* the API. `displayAlbums()` fetches `songs/`, parses the returned HTML for folder links, then reads each album's `info.json`. `getSongs()` does the same inside a folder, keeping only `.mp3` links. Playback, seeking, volume and track navigation are plain DOM + the browser's `Audio` API — 280 lines of JavaScript, zero dependencies.
 
 ---
 
 ## 🚀 Quickstart
 
-> ⚠️ The app fetches directory listings from `http://127.0.0.1:5500`, so it needs a local server that serves folder listings — opening `index.html` as a file won't load the library.
+> ⚠️ The app fetches directory listings with relative URLs, so it needs a local server that serves folder listings — opening `index.html` as a file won't load the library.
 
 **Option A — VS Code Live Server (the intended setup)**
 
@@ -109,12 +109,12 @@ The whole trick is delightfully old-school: the local server's directory listing
 3. Right-click `index.html` → **Open with Live Server** (it serves on port `5500` by default).
 4. Press play. 🎧
 
-**Option B — any static server with directory listing on port 5500**
+**Option B — any static server with directory listings (any port)**
 
 ```bash
 git clone https://github.com/abdullah-alam-dev/Spotify-clone.git
 cd Spotify-clone
-# serve this folder at http://127.0.0.1:5500 with directory listings enabled
+python -m http.server 5500   # then open http://127.0.0.1:5500
 ```
 
 ---
@@ -127,7 +127,7 @@ cd Spotify-clone
 | `style.css` (324 lines) | Core layout, cards, playbar, seekbar |
 | `utility.css` | Flex/spacing/rounded utility classes |
 | `mediaqueries.css` (503 lines) | Responsive breakpoints + hamburger behaviour |
-| `script.js` (277 lines) | Album discovery, playlist loading, playback engine |
+| `script.js` (280 lines) | Album discovery, playlist loading, playback engine |
 | `songs/<album>/` | MP3s + `cover.jpg` + `info.json` per album |
 | `logo.svg` · `home.svg` · `search.svg` · `playlist.svg` | UI icons (plus Font Awesome 6.5.2 via CDN) |
 
@@ -137,7 +137,7 @@ cd Spotify-clone
 
 ## ⚖️ Honest limitations
 
-- **Local-server only, as written:** fetch URLs are hard-coded to `http://127.0.0.1:5500`, so it won't run as-is on GitHub Pages or another port without editing `script.js`.
+- **Needs a directory-listing server:** fetch URLs are relative, so any port works, but album/song discovery relies on the server's folder listing. GitHub Pages serves no listings (and the MP3s are Git LFS objects), so it won't run there as-is.
 - **Learning clone, not a product:** no accounts, no search backend, no streaming service — sign-up/log-in buttons are visual only.
 - **Your songs, your responsibility:** playback depends on the MP3 files present in `songs/`; the repo's audio is stored via Git LFS pointers.
 - **No automated tests and no license file** in the repo — it's a frontend learning project, presented honestly at that scale.
@@ -147,7 +147,8 @@ cd Spotify-clone
 
 ## 🗺 Roadmap
 
-- [ ] Relative fetch paths so it deploys anywhere (GitHub Pages included)
+- [x] Relative fetch paths (any local port)
+- [ ] A static `songs.json` manifest so it deploys without directory listings (GitHub Pages included)
 - [ ] Shuffle + repeat modes
 - [ ] Keyboard shortcuts (space, arrows)
 - [ ] Recently-played / liked-songs persistence with `localStorage`

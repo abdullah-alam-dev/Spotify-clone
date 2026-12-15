@@ -6,7 +6,7 @@ let currentIndex = 0; // keep track of the current song index
 // ---------------- getSongs ----------------
 async function getSongs(currfolder) {
   Folder = currfolder;
-  let a = await fetch(`http://127.0.0.1:5500/${Folder}/`);
+  let a = await fetch(`${Folder}/`);
   let response = await a.text();
   let div = document.createElement("div");
   div.innerHTML = response;
@@ -17,10 +17,10 @@ async function getSongs(currfolder) {
   songs = [];
 
   for (let i = 0; i < as.length; i++) {
-    const element = as[i];
-    if (element.href.endsWith(".mp3")) {
-      let name = element.href.split(`/${Folder}/`)[1];
-      songs.push(name);
+    // Resolve against the listing's own URL, so relative and absolute listing links both work
+    const href = new URL(as[i].getAttribute("href"), a.url).pathname;
+    if (href.endsWith(".mp3")) {
+      songs.push(href.split("/").pop());
     }
   }
 
@@ -51,20 +51,6 @@ async function getSongs(currfolder) {
     });
   });
 
-  // play/pause button
-  let playBtn = document.getElementById("play");
-  playBtn.addEventListener("click", () => {
-    if (currentSong.paused) {
-      currentSong.play();
-      playBtn.classList.remove("fa-circle-play");
-      playBtn.classList.add("fa-pause");
-    } else {
-      currentSong.pause();
-      playBtn.classList.remove("fa-pause");
-      playBtn.classList.add("fa-circle-play");
-    }
-  });
-
   return songs; // ✅ important fix
 }
 
@@ -92,7 +78,7 @@ function playMusic(index, pause = false) {
   currentIndex = index; // update global index
   const track = songs[index];
 
-  currentSong.src = `/${Folder}/` + track;
+  currentSong.src = `${Folder}/` + track;
   document.querySelector(".songinfo").innerHTML = cleanTrackName(track);
 
   currentSong.addEventListener(
@@ -121,7 +107,7 @@ function playMusic(index, pause = false) {
 async function displayAlbums() {
   console.log("displaying albums");
 
-  let a = await fetch(`http://127.0.0.1:5500/songs/`);
+  let a = await fetch(`songs/`);
   let response = await a.text();
 
   let div = document.createElement("div");
@@ -132,16 +118,17 @@ async function displayAlbums() {
   let array = Array.from(anchors);
 
   for (let index = 0; index < array.length; index++) {
-    const e = array[index];
-    if (e.href.includes("/songs") && !e.href.includes(".htaccess")) {
-      let parts = e.href.split("/").filter(Boolean);
+    // Resolve against the listing's own URL, so relative and absolute listing links both work
+    const href = new URL(array[index].getAttribute("href"), a.url).pathname;
+    if (href.includes("/songs/") && href.endsWith("/") && !href.includes(".htaccess")) {
+      let parts = href.split("/").filter(Boolean);
       let folder = parts[parts.length - 1]; // ✅ get the last part
 
       // skip the base "songs" link
       if (folder === "songs") continue;
 
       try {
-        let a = await fetch(`http://127.0.0.1:5500/songs/${folder}/info.json`);
+        let a = await fetch(`songs/${folder}/info.json`);
         let info = await a.json();
 
         cardContainer.innerHTML += `
@@ -151,7 +138,7 @@ async function displayAlbums() {
                 <path d="M5 20V4L19 12L5 20Z" stroke="#141B34" stroke-width="1.5" stroke-linejoin="round"/>
               </svg>
             </div>
-            <img src="/songs/${folder}/cover.jpg" alt=""/>
+            <img src="songs/${folder}/cover.jpg" alt=""/>
             <h2>${info.title}</h2>
             <p>${info.description}</p>
           </div>`;
@@ -181,6 +168,21 @@ async function main() {
   if (songs.length) playMusic(0, true);
   await displayAlbums();
 
+  // play/pause button (registered once, not per album load)
+  let playBtn = document.getElementById("play");
+  playBtn.addEventListener("click", () => {
+    if (!currentSong.src) return;
+    if (currentSong.paused) {
+      currentSong.play();
+      playBtn.classList.remove("fa-circle-play");
+      playBtn.classList.add("fa-pause");
+    } else {
+      currentSong.pause();
+      playBtn.classList.remove("fa-pause");
+      playBtn.classList.add("fa-circle-play");
+    }
+  });
+
   // update songtime + seekbar
   currentSong.addEventListener("timeupdate", () => {
     document.querySelector(".songtime").innerHTML = `${secondsToMinutesSeconds(
@@ -193,7 +195,8 @@ async function main() {
 
   // seekbar click
   document.querySelector(".seekbar").addEventListener("click", (e) => {
-    let percent = e.offsetX / e.target.getBoundingClientRect().width;
+    const rect = e.currentTarget.getBoundingClientRect();
+    let percent = (e.clientX - rect.left) / rect.width;
     currentSong.currentTime = currentSong.duration * percent;
   });
 
@@ -230,7 +233,7 @@ async function main() {
     .querySelector(".range")
     .getElementsByTagName("input")[0]
     .addEventListener("change", (e) => {
-      currentSong.volume = parseInt(e.target.value) / 1000;
+      currentSong.volume = parseInt(e.target.value) / 100;
     });
 
 
